@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finnish Municipalities Memory Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 60vh;
+            color: white;
+            font-size: 24px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .game-view {
+            display: none;
+        }
+
+        .game-view.active {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="number"] {
+            width: 80px;
+            padding: 8px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            font-size: 18px;
+            color: #333;
+        }
+
+        .stat {
+            font-weight: 600;
+        }
+
+        .timer-overtime {
+            color: #f44336;
+            font-weight: bold;
+        }
+
+        .input-area {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .input-area h2 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        #guessInput {
+            width: 100%;
+            max-width: 500px;
+            padding: 15px;
+            font-size: 20px;
+            border: 3px solid #667eea;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        #guessInput:focus {
+            outline: none;
+            border-color: #764ba2;
+        }
+
+        .alphabet-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 15px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .letter-box {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 3px solid transparent;
+        }
+
+        .letter-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .letter-box.gray {
+            background: #e0e0e0;
+        }
+
+        .letter-box.empty {
+            background: #b0b0b0;
+            color: #666;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .letter-box.empty:hover {
+            transform: none;
+            box-shadow: none;
+        }
+
+        .letter-box.yellow {
+            background: #ffd700;
+            border-color: #ffb700;
+        }
+
+        .letter-box.green {
+            background: #4caf50;
+            color: white;
+            border-color: #388e3c;
+        }
+
+        .letter {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .count {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            width: 90%;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 10px;
+        }
+
+        .close-btn {
+            background: #f44336;
+            padding: 5px 15px;
+            font-size: 14px;
+        }
+
+        .close-btn:hover {
+            background: #d32f2f;
+        }
+
+        .municipality-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .municipality-item {
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 5px;
+        }
+
+        .municipality-item.found {
+            background: #c8e6c9;
+            color: #2e7d32;
+            font-weight: bold;
+        }
+
+        .municipality-item.missed {
+            background: #ffcdd2;
+            color: #c62828;
+            font-weight: bold;
+        }
+
+        .municipality-item.hidden {
+            color: #999;
+            font-family: monospace;
+        }
+
+        .map-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 20px;
+            height: fit-content;
+            max-height: calc(100vh - 40px);
+            overflow: hidden;
+        }
+
+        .map-panel h3 {
+            margin-bottom: 15px;
+            color: #333;
+            text-align: center;
+        }
+
+        #mapContainer {
+            width: 100%;
+            height: 600px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+            background: #f0f8ff;
+        }
+
+        #finlandMap {
+            width: 100%;
+            height: 100%;
+        }
+
+        .municipality-path {
+            fill: white;
+            stroke: #666;
+            stroke-width: 0.5;
+            transition: fill 0.3s;
+            cursor: pointer;
+        }
+
+        .municipality-path:hover {
+            stroke: #000;
+            stroke-width: 1.5;
+        }
+
+        .municipality-path:not(.found):hover {
+            fill: #f44336;
+        }
+
+        .municipality-path.found {
+            fill: #4caf50;
+        }
+
+        .municipality-path.found:hover {
+            fill: #388e3c;
+        }
+
+        .municipality-path.highlight-missing {
+            fill: #f44336;
+            stroke: #000;
+            stroke-width: 1.5;
+        }
+
+        .municipality-path.highlight-found {
+            fill: #388e3c;
+            stroke: #000;
+            stroke-width: 1.5;
+        }
+
+        .map-loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #666;
+            font-size: 14px;
+        }
+
+        @media (max-width: 1200px) {
+            .game-view.active {
+                grid-template-columns: 1fr;
+            }
+
+            .map-panel {
+                position: relative;
+                top: 0;
+                max-height: 500px;
+            }
+
+            #mapContainer {
+                height: 400px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .alphabet-grid {
+                grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+                gap: 10px;
+            }
+
+            .letter-box {
+                padding: 15px 10px;
+            }
+
+            .letter {
+                font-size: 24px;
+            }
+
+            .count {
+                font-size: 14px;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            #mapContainer {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div>Loading game data...</div>
+        </div>
+
+        <div class="game-view" id="gameView">
+            <div class="main-content">
+                <div class="header">
+                    <div class="controls">
+                        <div class="control-group">
+                            <label for="targetTime">Target Time (min):</label>
+                            <input type="number" id="targetTime" value="5" min="1" max="60">
+                        </div>
+                        <div class="control-group">
+                            <input type="checkbox" id="terminateOnTime" checked>
+                            <label for="terminateOnTime">End game when time is up</label>
+                        </div>
+                        <button id="startBtn">Start Game</button>
+                    </div>
+                    <div class="stats">
+                        <div class="stat">Timer: <span id="timer">00:00</span></div>
+                        <div class="stat">Score: <span id="score">0 / 0</span></div>
+                    </div>
+                </div>
+
+                <div class="input-area">
+                    <h2>Type a Finnish Municipality Name</h2>
+                    <input type="text" id="guessInput" placeholder="Start typing..." disabled>
+                </div>
+
+                <div class="alphabet-grid" id="alphabetGrid"></div>
+            </div>
+
+            <div class="map-panel">
+                <h3>Finland Map</h3>
+                <div id="mapContainer">
+                    <div class="map-loading">Loading map...</div>
+                    <svg id="finlandMap"></svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal" id="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="modalTitle">Letter: A</h2>
+                    <button class="close-btn" id="closeModal">Close</button>
+                </div>
+                <div class="municipality-list" id="municipalityList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Manager Module
+        const DataManager = {
+            API_URL: 'https://data.stat.fi/api/classifications/v2/classifications/kunta_1_20250101/classificationItems?content=data&format=json&lang=fi&meta=max',
+            MAP_API_URL: 'https://geo.stat.fi/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeName=tilastointialueet:kunta4500k&outputFormat=json',
+            
+            BACKUP_DATA: [
+                'Helsinki', 'Espoo', 'Tampere', 'Vantaa', 'Oulu', 'Turku', 'Jyväskylä', 'Lahti',
+                'Kuopio', 'Pori', 'Joensuu', 'Lappeenranta', 'Hämeenlinna', 'Vaasa', 'Rovaniemi',
+                'Seinäjoki', 'Mikkeli', 'Kotka', 'Salo', 'Porvoo', 'Kouvola', 'Hyvinkää',
+                'Nurmijärvi', 'Järvenpää', 'Rauma', 'Tuusula', 'Kirkkonummi', 'Kajaani', 'Kerava',
+                'Savonlinna', 'Nokia', 'Ylöjärvi', 'Kangasala', 'Kaarina', 'Lohja', 'Vihti',
+                'Kempele', 'Raisio', 'Riihimäki', 'Lieto', 'Raseborg', 'Inkoo', 'Janakkala',
+                'Imatra', 'Valkeakoski', 'Naantali', 'Orimattila', 'Hamina', 'Loimaa', 'Forssa',
+                'Raahe', 'Sastamala', 'Äänekoski', 'Lapua', 'Kemi', 'Ylivieska', 'Kauhava',
+                'Tornio', 'Ii', 'Siilinjärvi', 'Mäntsälä', 'Sipoo', 'Pirkkala', 'Kauniainen',
+                'Lempäälä', 'Uusikaupunki', 'Kokkola', 'Laitila', 'Loviisa', 'Akaa', 'Kauhajoki',
+                'Heinola', 'Iisalmi', 'Somero', 'Hollola', 'Maarianhamina', 'Parainen', 'Kurikka',
+                'Mänttä-Vilppula', 'Ulvila', 'Nurmilahti', 'Saarijärvi', 'Toijala', 'Eura'
+            ],
+
+            municipalityGeometry: null,
+
+            async fetchData() {
+                try {
+                    console.log('Attempting to fetch municipality data from API...');
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 3000); // Reduced to 3 seconds
+                    
+                    const response = await fetch(this.API_URL, { 
+                        signal: controller.signal,
+                        mode: 'cors'
+                    });
+                    clearTimeout(timeoutId);
+                    
+                    if (!response.ok) throw new Error('API request failed');
+                    
+                    const data = await response.json();
+                    const municipalities = this.parseAPIData(data);
+                    
+                    if (municipalities.length === 0) {
+                        console.warn('No municipalities found in API response, using backup data');
+                        return this.BACKUP_DATA;
+                    }
+                    
+                    console.log(`Loaded ${municipalities.length} municipalities from API`);
+                    return municipalities;
+                } catch (error) {
+                    console.error('Error fetching data:', error.name, error.message);
+                    console.log('Using backup data');
+                    return this.BACKUP_DATA;
+                }
+            },
+
+            parseAPIData(data) {
+                if (!Array.isArray(data)) return [];
+                
+                return data
+                    .map(item => {
+                        const name = item.classificationItemName || 
+                                   item.name || 
+                                   item.classificationItemNames?.[0]?.name || 
+                                   '';
+                        return name.trim();
+                    })
+                    .filter(name => name.length > 0 && !name.includes('KOKO MAA'));
+            },
+
+            async fetchMapData() {
+                try {
+                    console.log('Attempting to fetch map data from API...');
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 5000); // Reduced to 5 seconds
+                    
+                    const response = await fetch(this.MAP_API_URL, {
+                        signal: controller.signal,
+                        mode: 'cors'
+                    });
+                    clearTimeout(timeoutId);
+                    
+                    if (!response.ok) throw new Error('Map API request failed');
+                    
+                    const geojson = await response.json();
+                    console.log('Map GeoJSON loaded successfully');
+                    
+                    this.municipalityGeometry = geojson;
+                    return geojson;
+                } catch (error) {
+                    console.error('Error fetching map data:', error.name, error.message);
+                    return null;
+                }
+            }
+        };
+
+        // Map Module
+        const MapView = {
+            svg: null,
+            municipalityPaths: {},
+            
+            async init() {
+                this.svg = document.getElementById('finlandMap');
+                const geojson = await DataManager.fetchMapData();
+                
+                if (geojson && geojson.features) {
+                    this.renderMap(geojson);
+                } else {
+                    document.querySelector('.map-loading').textContent = 'Map not available';
+                }
+            },
+
+            renderMap(geojson) {
+                const features = geojson.features;
+                
+                // Calculate bounding box
+                let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+                
+                features.forEach(feature => {
+                    const coords = this.getAllCoordinates(feature.geometry);
+                    coords.forEach(([x, y]) => {
+                        minX = Math.min(minX, x);
+                        minY = Math.min(minY, y);
+                        maxX = Math.max(maxX, x);
+                        maxY = Math.max(maxY, y);
+                    });
+                });
+
+                const width = maxX - minX;
+                const height = maxY - minY;
+                const padding = Math.max(width, height) * 0.05;
+                
+                this.svg.setAttribute('viewBox', 
+                    `${minX - padding} ${minY - padding} ${width + padding * 2} ${height + padding * 2}`);
+                this.svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+                // Render each municipality
+                features.forEach(feature => {
+                    const name = feature.properties.nimi || feature.properties.name;
+                    const path = this.createPath(feature.geometry, minX, minY, maxX, maxY);
+                    
+                    if (path && name) {
+                        const pathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                        pathElement.setAttribute('d', path);
+                        pathElement.setAttribute('class', 'municipality-path');
+                        pathElement.setAttribute('data-name', name);
+                        
+                        // Only show alert on click, not on hover
+                        pathElement.addEventListener('click', () => {
+                            if (Game.isRunning || Game.isOvertime) {
+                                if (Game.foundMunicipalities.has(name)) {
+                                    alert(`${name} - Already found!`);
+                                } else {
+                                    alert(`${name} - Not yet guessed`);
+                                }
+                            }
+                        });
+                        
+                        this.svg.appendChild(pathElement);
+                        this.municipalityPaths[name] = pathElement;
+                    }
+                });
+
+                document.querySelector('.map-loading').style.display = 'none';
+            },
+
+            getAllCoordinates(geometry) {
+                const coords = [];
+                
+                if (geometry.type === 'Polygon') {
+                    geometry.coordinates[0].forEach(coord => coords.push(coord));
+                } else if (geometry.type === 'MultiPolygon') {
+                    geometry.coordinates.forEach(polygon => {
+                        polygon[0].forEach(coord => coords.push(coord));
+                    });
+                }
+                
+                return coords;
+            },
+
+            createPath(geometry, minX, minY, maxX, maxY) {
+                let pathData = '';
+                
+                const processRing = (coordinates) => {
+                    coordinates.forEach((coord, i) => {
+                        const [x, y] = coord;
+                        // Flip Y coordinate for SVG (Y increases downward)
+                        const svgY = maxY - y + minY;
+                        if (i === 0) {
+                            pathData += `M ${x} ${svgY} `;
+                        } else {
+                            pathData += `L ${x} ${svgY} `;
+                        }
+                    });
+                    pathData += 'Z ';
+                };
+
+                if (geometry.type === 'Polygon') {
+                    processRing(geometry.coordinates[0]);
+                } else if (geometry.type === 'MultiPolygon') {
+                    geometry.coordinates.forEach(polygon => {
+                        processRing(polygon[0]);
+                    });
+                }
+                
+                return pathData;
+            },
+
+            updateMunicipality(name, found) {
+                const pathElement = this.municipalityPaths[name];
+                if (pathElement) {
+                    if (found) {
+                        pathElement.classList.add('found');
+                    } else {
+                        pathElement.classList.remove('found');
+                    }
+                }
+            },
+
+            highlightMunicipalities(municipalities, found) {
+                municipalities.forEach(name => {
+                    const pathElement = this.municipalityPaths[name];
+                    if (pathElement) {
+                        const isFound = Game.foundMunicipalities.has(name);
+                        if (isFound) {
+                            pathElement.classList.add('highlight-found');
+                        } else {
+                            pathElement.classList.add('highlight-missing');
+                        }
+                    }
+                });
+            },
+
+            clearHighlights() {
+                Object.values(this.municipalityPaths).forEach(path => {
+                    path.classList.remove('highlight-missing', 'highlight-found');
+                });
+            },
+
+            reset() {
+                Object.values(this.municipalityPaths).forEach(path => {
+                    path.classList.remove('found');
+                });
+            }
+        };
+
+        // Game Logic Module
+        const Game = {
+            municipalities: [],
+            foundMunicipalities: new Set(),
+            municipalitiesByLetter: {},
+            timer: null,
+            startTime: null,
+            targetTimeMinutes: 5,
+            isRunning: false,
+            isOvertime: false,
+            terminateOnTime: true,
+
+            async init() {
+                try {
+                    console.log('Initializing game...');
+                    
+                    // Try API first, but don't wait too long
+                    this.municipalities = await Promise.race([
+                        DataManager.fetchData(),
+                        new Promise((resolve) => setTimeout(() => {
+                            console.log('Data fetch taking too long, using backup immediately');
+                            resolve(DataManager.BACKUP_DATA);
+                        }, 2000)) // If no response in 2 seconds, use backup
+                    ]);
+                    
+                    console.log(`Game initialized with ${this.municipalities.length} municipalities`);
+                    
+                    this.organizeMunicipalitiesByLetter();
+                    UI.hideLoading();
+                    UI.updateScore(this.foundMunicipalities.size, this.municipalities.length);
+                    
+                    // Load map asynchronously, don't block game start
+                    MapView.init().catch(err => {
+                        console.error('Map initialization failed, but game can continue:', err);
+                    });
+                } catch (error) {
+                    console.error('Fatal error during game initialization:', error);
+                    // Force load with backup data
+                    this.municipalities = DataManager.BACKUP_DATA;
+                    this.organizeMunicipalitiesByLetter();
+                    UI.hideLoading();
+                    UI.updateScore(this.foundMunicipalities.size, this.municipalities.length);
+                }
+            },
+
+            organizeMunicipalitiesByLetter() {
+                const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 
+                               'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 
+                               'Å', 'Ä', 'Ö'];
+                
+                letters.forEach(letter => {
+                    this.municipalitiesByLetter[letter] = [];
+                });
+
+                this.municipalities.forEach(municipality => {
+                    const firstLetter = municipality.charAt(0).toUpperCase();
+                    if (this.municipalitiesByLetter[firstLetter]) {
+                        this.municipalitiesByLetter[firstLetter].push(municipality);
+                    }
+                });
+
+                Object.keys(this.municipalitiesByLetter).forEach(letter => {
+                    this.municipalitiesByLetter[letter].sort();
+                });
+            },
+
+            start() {
+                this.foundMunicipalities.clear();
+                this.isRunning = true;
+                this.isOvertime = false;
+                this.startTime = Date.now();
+                this.targetTimeMinutes = parseInt(document.getElementById('targetTime').value);
+                this.terminateOnTime = document.getElementById('terminateOnTime').checked;
+                
+                UI.enableInput();
+                UI.updateScore(0, this.municipalities.length);
+                UI.renderAlphabetGrid();
+                UI.resetTimerStyle();
+                MapView.reset();
+                
+                this.timer = setInterval(() => this.updateTimer(), 1000);
+            },
+
+            updateTimer() {
+                const elapsed = Date.now() - this.startTime;
+                const seconds = Math.floor(elapsed / 1000);
+                const minutes = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                
+                UI.updateTimer(minutes, secs);
+                
+                if (minutes >= this.targetTimeMinutes && !this.isOvertime) {
+                    this.isOvertime = true;
+                    if (this.terminateOnTime) {
+                        this.end();
+                    } else {
+                        UI.setTimerOvertime();
+                        this.revealMissed();
+                    }
+                }
+            },
+
+            revealMissed() {
+                // This will trigger UI updates to show missed municipalities
+                UI.renderAlphabetGrid();
+            },
+
+            checkGuess(guess) {
+                if (!this.isRunning || !guess) return false;
+                
+                const normalizedGuess = guess.trim().toLowerCase();
+                
+                for (const municipality of this.municipalities) {
+                    if (municipality.toLowerCase() === normalizedGuess && 
+                        !this.foundMunicipalities.has(municipality)) {
+                        this.foundMunicipalities.add(municipality);
+                        UI.clearInput();
+                        UI.updateScore(this.foundMunicipalities.size, this.municipalities.length);
+                        UI.renderAlphabetGrid();
+                        MapView.updateMunicipality(municipality, true);
+                        
+                        if (this.foundMunicipalities.size === this.municipalities.length) {
+                            this.end(true);
+                        }
+                        return true;
+                    }
+                }
+                return false;
+            },
+
+            end(completed = false) {
+                this.isRunning = false;
+                clearInterval(this.timer);
+                UI.disableInput();
+                
+                if (completed) {
+                    alert('Congratulations! You found all municipalities!');
+                } else {
+                    this.revealMissed();
+                    alert('Time\'s up! You found ' + this.foundMunicipalities.size + 
+                          ' out of ' + this.municipalities.length + ' municipalities.');
+                }
+            },
+
+            getLetterStats(letter) {
+                const total = this.municipalitiesByLetter[letter].length;
+                const found = this.municipalitiesByLetter[letter].filter(m => 
+                    this.foundMunicipalities.has(m)
+                ).length;
+                
+                return { found, total };
+            },
+
+            getLetterStatus(letter) {
+                const { found, total } = this.getLetterStats(letter);
+                if (total === 0) return 'gray';
+                if (found === 0) return 'gray';
+                if (found === total) return 'green';
+                return 'yellow';
+            }
+        };
+
+        // UI Module
+        const UI = {
+            hideLoading() {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('gameView').classList.add('active');
+                this.renderAlphabetGrid();
+            },
+
+            enableInput() {
+                document.getElementById('guessInput').disabled = false;
+                document.getElementById('guessInput').focus();
+            },
+
+            disableInput() {
+                document.getElementById('guessInput').disabled = true;
+            },
+
+            clearInput() {
+                document.getElementById('guessInput').value = '';
+            },
+
+            updateTimer(minutes, seconds) {
+                const mm = String(minutes).padStart(2, '0');
+                const ss = String(seconds).padStart(2, '0');
+                document.getElementById('timer').textContent = `${mm}:${ss}`;
+            },
+
+            setTimerOvertime() {
+                document.getElementById('timer').classList.add('timer-overtime');
+            },
+
+            resetTimerStyle() {
+                document.getElementById('timer').classList.remove('timer-overtime');
+            },
+
+            updateScore(found, total) {
+                document.getElementById('score').textContent = `${found} / ${total}`;
+            },
+
+            renderAlphabetGrid() {
+                const grid = document.getElementById('alphabetGrid');
+                grid.innerHTML = '';
+                
+                const letters = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 
+                               'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z', 
+                               'Å', 'Ä', 'Ö'];
+
+                letters.forEach(letter => {
+                    const { found, total } = Game.getLetterStats(letter);
+                    const status = Game.getLetterStatus(letter);
+                    
+                    const box = document.createElement('div');
+                    
+                    // Check if letter has any municipalities
+                    if (total === 0) {
+                        box.className = 'letter-box empty';
+                        box.innerHTML = `
+                            <div class="letter">${letter}</div>
+                            <div class="count">0 / 0</div>
+                        `;
+                        // No event listeners for empty letters
+                    } else {
+                        box.className = `letter-box ${status}`;
+                        box.innerHTML = `
+                            <div class="letter">${letter}</div>
+                            <div class="count">${found} / ${total}</div>
+                        `;
+                        box.addEventListener('click', () => this.openModal(letter));
+                        
+                        // Add hover listeners for map highlighting
+                        box.addEventListener('mouseenter', () => {
+                            const municipalities = Game.municipalitiesByLetter[letter];
+                            MapView.highlightMunicipalities(municipalities);
+                        });
+                        
+                        box.addEventListener('mouseleave', () => {
+                            MapView.clearHighlights();
+                        });
+                    }
+                    
+                    grid.appendChild(box);
+                });
+            },
+
+            openModal(letter) {
+                document.getElementById('modalTitle').textContent = `Letter: ${letter}`;
+                const list = document.getElementById('municipalityList');
+                list.innerHTML = '';
+                
+                const municipalities = Game.municipalitiesByLetter[letter];
+                
+                municipalities.forEach(municipality => {
+                    const item = document.createElement('div');
+                    const isFound = Game.foundMunicipalities.has(municipality);
+                    const shouldReveal = Game.isOvertime || !Game.isRunning;
+                    
+                    if (isFound) {
+                        item.className = 'municipality-item found';
+                        item.textContent = municipality;
+                    } else if (shouldReveal) {
+                        item.className = 'municipality-item missed';
+                        item.textContent = municipality;
+                    } else {
+                        item.className = 'municipality-item hidden';
+                        const obfuscated = municipality.charAt(0) + ' ' + 
+                                         '_'.repeat(municipality.length - 1).split('').join(' ');
+                        item.textContent = obfuscated;
+                    }
+                    
+                    list.appendChild(item);
+                });
+                
+                document.getElementById('modal').classList.add('active');
+            },
+
+            closeModal() {
+                document.getElementById('modal').classList.remove('active');
+            }
+        };
+
+        // Event Listeners
+        document.getElementById('startBtn').addEventListener('click', () => {
+            Game.start();
+        });
+
+        document.getElementById('guessInput').addEventListener('input', (e) => {
+            Game.checkGuess(e.target.value);
+        });
+
+        document.getElementById('closeModal').addEventListener('click', () => {
+            UI.closeModal();
+        });
+
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target.id === 'modal') {
+                UI.closeModal();
+            }
+        });
+
+        // Initialize game on page load with error handling and immediate timeout
+        (async function() {
+            // Set a hard timeout - if nothing happens in 3 seconds, force start with backup
+            const forceStartTimeout = setTimeout(() => {
+                console.log('FORCE START: Loading took too long, starting with backup data');
+                if (document.getElementById('loading').style.display !== 'none') {
+                    Game.municipalities = DataManager.BACKUP_DATA;
+                    Game.organizeMunicipalitiesByLetter();
+                    UI.hideLoading();
+                    UI.updateScore(0, Game.municipalities.length);
+                }
+            }, 3000);
+
+            try {
+                await Game.init();
+                clearTimeout(forceStartTimeout);
+            } catch (error) {
+                console.error('Failed to initialize game:', error);
+                clearTimeout(forceStartTimeout);
+                
+                // Emergency fallback
+                Game.municipalities = DataManager.BACKUP_DATA;
+                Game.organizeMunicipalitiesByLetter();
+                UI.hideLoading();
+                UI.updateScore(0, Game.municipalities.length);
+            }
+        })();
+    </script>
+</body>
+</html>
